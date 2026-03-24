@@ -1,0 +1,128 @@
+{% extends "shared/base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#EEF2FF"><i class="fa fa-users" style="color:#3B37D4"></i></div>
+      <div><div class="stat-label">Total Employees</div><div class="stat-val">{{ total_emp }}</div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#DCFCE7"><i class="fa fa-user-check" style="color:#15803D"></i></div>
+      <div><div class="stat-label">Active Employees</div><div class="stat-val">{{ active_emp }}</div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#DBEAFE"><i class="fa fa-building" style="color:#1D4ED8"></i></div>
+      <div><div class="stat-label">Departments</div><div class="stat-val">{{ dept_count }}</div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#FEF3C7"><i class="fa fa-dollar-sign" style="color:#B45309"></i></div>
+      <div><div class="stat-label">This Month Payroll</div><div class="stat-val" style="font-size:1.2rem">${{ "{:,.0f}".format(payroll_sum) }}</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Recent Employees -->
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header-ems">
+        <div class="card-title">Recent Employees</div>
+        <a href="{{ url_for('admin.employees') }}" class="btn-outline-ems" style="font-size:.8rem;padding:5px 12px">View all →</a>
+      </div>
+      <table class="table-ems">
+        <thead><tr><th>Name</th><th>Department</th><th>Join Date</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for emp in recent_emps %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="emp-avatar">{{ emp.first_name[0] }}{{ emp.last_name[0] }}</div>
+              <div><div class="emp-name">{{ emp.first_name }} {{ emp.last_name }}</div><div class="emp-email">{{ emp.email }}</div></div>
+            </div>
+          </td>
+          <td>{{ emp.dept_name or '—' }}</td>
+          <td>{{ format_date(emp.join_date) }}</td>
+          <td><span class="badge-{{ emp.status }}">{{ emp.status.title() }}</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Today's Attendance -->
+    <div class="card mt-3">
+      <div class="card-header-ems">
+        <div class="card-title">Today's Attendance</div>
+        <a href="{{ url_for('admin.attendance') }}" class="btn-outline-ems" style="font-size:.8rem;padding:5px 12px">Full Report →</a>
+      </div>
+      <table class="table-ems">
+        <thead><tr><th>Employee</th><th>Dept</th><th>Clock In</th><th>Clock Out</th><th>Hours</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for r in today_att %}
+        <tr>
+          <td><div class="emp-name">{{ r.first_name }} {{ r.last_name }}</div></td>
+          <td>{{ r.dept_name or '—' }}</td>
+          <td>{{ format_time(r.clock_in) }}</td>
+          <td>{{ format_time(r.clock_out) }}</td>
+          <td>{{ "%.1f h"|format(r.hours_worked) if r.hours_worked else '—' }}</td>
+          <td><span class="badge-{{ r.status or 'absent' }}">{{ (r.status or 'absent').title() }}</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="col-md-4">
+    <!-- Quick Actions -->
+    <div class="card p-3 mb-3">
+      <div class="card-title mb-3" style="padding:4px 4px 0">Quick Actions</div>
+      <a href="{{ url_for('admin.add_employee') }}" class="quick-action mb-2">
+        <div class="qa-icon" style="background:#EEF2FF"><i class="fa fa-user-plus" style="color:#3B37D4"></i></div>
+        <div><div class="qa-title">Add New Employee</div><div class="qa-sub">Register a new employee</div></div>
+      </a>
+      <a href="{{ url_for('admin.payroll') }}" class="quick-action mb-2">
+        <div class="qa-icon" style="background:#DCFCE7"><i class="fa fa-file-invoice-dollar" style="color:#15803D"></i></div>
+        <div><div class="qa-title">Process Payroll</div><div class="qa-sub">Generate salary slips</div></div>
+      </a>
+      <a href="{{ url_for('admin.leave') }}" class="quick-action mb-2">
+        <div class="qa-icon" style="background:#FEF3C7"><i class="fa fa-calendar-check" style="color:#B45309"></i></div>
+        <div>
+          <div class="qa-title">Review Leave Requests</div>
+          <div class="qa-sub">{{ pending_leaves }} pending request{{ 's' if pending_leaves != 1 }}</div>
+        </div>
+      </a>
+      <a href="{{ url_for('admin.attendance') }}" class="quick-action">
+        <div class="qa-icon" style="background:#EDE9FE"><i class="fa fa-clock" style="color:#6D28D9"></i></div>
+        <div><div class="qa-title">Attendance Report</div><div class="qa-sub">View daily attendance</div></div>
+      </a>
+    </div>
+
+    <!-- Dept Distribution -->
+    <div class="card p-3">
+      <div class="card-title mb-3" style="padding:4px 4px 0">Department Distribution</div>
+      {% set max_count = dept_stats[0].emp_count if dept_stats else 1 %}
+      {% for d in dept_stats %}
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div style="width:90px;font-size:.78rem;font-weight:600;color:#374151;flex-shrink:0">{{ d.name[:10] }}</div>
+        <div style="flex:1;background:#F3F4F8;border-radius:5px;overflow:hidden;height:22px">
+          <div style="width:{{ ((d.emp_count / (max_count or 1)) * 100)|int }}%;background:#3B37D4;height:100%;border-radius:5px;transition:width .6s"></div>
+        </div>
+        <div style="width:28px;text-align:right;font-size:.78rem;font-weight:700;color:#3B37D4">{{ d.emp_count }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

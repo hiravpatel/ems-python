@@ -1,0 +1,155 @@
+{% extends "shared/base.html" %}
+{% block title %}Payroll{% endblock %}
+{% block page_title %}Payroll Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 style="font-weight:800;margin:0">Payroll Management</h4>
+    <p style="color:#6B7280;font-size:.86rem;margin:2px 0 0">Process and manage employee salaries</p>
+  </div>
+  <button onclick="document.getElementById('processModal').classList.add('show')" class="btn-primary-ems">
+    <i class="fa fa-cog"></i> Process Payroll
+  </button>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#DCFCE7"><i class="fa fa-circle-check" style="color:#15803D"></i></div>
+      <div><div class="stat-label">Total Paid</div><div class="stat-val">${{ "{:,.0f}".format(total_paid) }}</div></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#FEF3C7"><i class="fa fa-clock" style="color:#B45309"></i></div>
+      <div><div class="stat-label">Pending</div><div class="stat-val">${{ "{:,.0f}".format(total_pending) }}</div></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#EEF2FF"><i class="fa fa-users" style="color:#3B37D4"></i></div>
+      <div><div class="stat-label">Records</div><div class="stat-val">{{ records|length }}</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Month Filter -->
+<div class="filter-bar">
+  <form method="GET" class="d-flex align-items-end gap-3">
+    <div>
+      <label class="form-label-sm">Month</label>
+      <select name="month" class="form-control-sm2">
+        {% for m in range(1,13) %}
+        <option value="{{ m }}" {{ 'selected' if m == month }}>{{ get_month_name(m) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label-sm">Year</label>
+      <select name="year" class="form-control-sm2">
+        {% for y in range(2023, 2027) %}
+        <option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn-primary-ems"><i class="fa fa-search"></i> View</button>
+  </form>
+</div>
+
+<!-- Payroll Table -->
+<div class="card">
+  <div class="card-header-ems">
+    <div class="card-title">{{ get_month_name(month) }} {{ year }} — Payroll</div>
+  </div>
+  <table class="table-ems">
+    <thead>
+      <tr><th>Employee</th><th>Dept</th><th>Basic</th><th>Allowances</th><th>Deductions</th><th>Net Salary</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+    {% if records %}
+      {% for r in records %}
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="emp-avatar">{{ r.first_name[0] }}{{ r.last_name[0] }}</div>
+            <div>
+              <div class="emp-name">{{ r.first_name }} {{ r.last_name }}</div>
+              <div class="emp-email">{{ r.employee_id }}</div>
+            </div>
+          </div>
+        </td>
+        <td>{{ r.dept_name or '—' }}</td>
+        <td>${{ "{:,.2f}".format(r.basic_salary) }}</td>
+        <td>${{ "{:,.2f}".format(r.allowances) }}</td>
+        <td>${{ "{:,.2f}".format(r.deductions) }}</td>
+        <td><strong>${{ "{:,.2f}".format(r.net_salary) }}</strong></td>
+        <td><span class="badge-{{ r.status }}">{{ r.status.title() }}</span></td>
+        <td class="d-flex gap-1">
+          <a href="{{ url_for('api.admin_download_slip', pay_id=r.id) }}" class="btn-outline-ems" style="font-size:.75rem;padding:4px 10px"><i class="fa fa-download"></i> Slip</a>
+          {% if r.status == 'pending' %}
+          <form method="POST" action="{{ url_for('admin.mark_paid', pay_id=r.id) }}">
+            <button type="submit" class="btn-success-sm">Mark Paid</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      <tr><td colspan="8" style="text-align:center;padding:32px;color:#6B7280">
+        No payroll records for {{ get_month_name(month) }} {{ year }}.
+        <a href="#" onclick="document.getElementById('processModal').classList.add('show')" style="color:#3B37D4">Process payroll now →</a>
+      </td></tr>
+    {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Process Payroll Modal -->
+<div class="modal-backdrop-custom" id="processModal">
+  <div class="modal-box">
+    <div class="modal-title-ems">
+      Process Payroll <button class="modal-close" onclick="document.getElementById('processModal').classList.remove('show')"><i class="fa fa-times"></i></button>
+    </div>
+    <p style="font-size:.88rem;color:#6B7280;margin-bottom:20px">
+      This will generate payroll records for all active employees for the selected month. Existing records will not be overwritten.
+    </p>
+    <form method="POST" action="{{ url_for('admin.process_payroll') }}">
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label-sm">Month</label>
+          <select name="month" class="form-control-sm2">
+            {% for m in range(1,13) %}
+            <option value="{{ m }}" {{ 'selected' if m == month }}>{{ get_month_name(m) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label-sm">Year</label>
+          <select name="year" class="form-control-sm2">
+            {% for y in range(2023, 2027) %}
+            <option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div style="background:#EEF2FF;border-radius:8px;padding:10px 14px;font-size:.82rem;color:#3B37D4;margin-bottom:20px">
+        <i class="fa fa-info-circle"></i> Formula: Net = Basic + 10% Allowances − 4% Deductions
+      </div>
+      <div class="d-flex gap-3 justify-content-end">
+        <button type="button" class="btn-outline-ems" onclick="document.getElementById('processModal').classList.remove('show')">Cancel</button>
+        <button type="submit" class="btn-primary-ems"><i class="fa fa-cog"></i> Generate Payroll</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('processModal').addEventListener('click', function(e){
+  if(e.target === this) this.classList.remove('show');
+});
+</script>
+{% endblock %}

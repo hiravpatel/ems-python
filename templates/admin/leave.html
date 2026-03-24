@@ -1,0 +1,130 @@
+{% extends "shared/base.html" %}
+{% block title %}Leave Management{% endblock %}
+{% block page_title %}Leave Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 style="font-weight:800;margin:0">Leave Management</h4>
+    <p style="color:#6B7280;font-size:.86rem;margin:2px 0 0">Review and approve employee leave requests</p>
+  </div>
+  {% if pending_count > 0 %}
+  <div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:9px;padding:8px 16px;font-size:.86rem;color:#92400E;font-weight:600">
+    <i class="fa fa-clock"></i> {{ pending_count }} request{{ 's' if pending_count != 1 }} pending
+  </div>
+  {% endif %}
+</div>
+
+<!-- Filter -->
+<div class="filter-bar">
+  <form method="GET" class="d-flex gap-3 align-items-end flex-wrap">
+    <div>
+      <label class="form-label-sm">Status</label>
+      <select name="status" class="form-control-sm2" style="width:160px">
+        <option value="">All Status</option>
+        <option value="pending" {{ 'selected' if status_filter=='pending' }}>Pending</option>
+        <option value="approved" {{ 'selected' if status_filter=='approved' }}>Approved</option>
+        <option value="rejected" {{ 'selected' if status_filter=='rejected' }}>Rejected</option>
+      </select>
+    </div>
+    <button type="submit" class="btn-primary-ems"><i class="fa fa-filter"></i> Filter</button>
+    <a href="{{ url_for('admin.leave') }}" class="btn-outline-ems">Clear</a>
+  </form>
+</div>
+
+<!-- Leave Table -->
+<div class="card">
+  <table class="table-ems">
+    <thead>
+      <tr><th>Employee</th><th>Leave Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+    {% if records %}
+      {% for r in records %}
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="emp-avatar">{{ r.first_name[0] }}{{ r.last_name[0] }}</div>
+            <div>
+              <div class="emp-name">{{ r.first_name }} {{ r.last_name }}</div>
+              <div class="emp-email">{{ r.employee_id }}</div>
+            </div>
+          </div>
+        </td>
+        <td>{{ r.leave_type.replace('_',' ').title() }}</td>
+        <td>{{ format_date(r.start_date) }}</td>
+        <td>{{ format_date(r.end_date) }}</td>
+        <td><strong>{{ r.days }}</strong></td>
+        <td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{ r.reason }}">{{ r.reason }}</td>
+        <td><span class="badge-{{ r.status }}">{{ r.status.title() }}</span></td>
+        <td>
+          {% if r.status == 'pending' %}
+          <div class="d-flex gap-1">
+            <button class="btn-success-sm" onclick="openAction({{ r.id }}, 'approve')">✓ Approve</button>
+            <button class="btn-danger-sm" onclick="openAction({{ r.id }}, 'reject')">✗ Reject</button>
+          </div>
+          {% else %}
+            {% if r.admin_remarks %}
+            <span style="font-size:.76rem;color:#6B7280" title="{{ r.admin_remarks }}">Remarks: {{ r.admin_remarks[:20] }}…</span>
+            {% else %}—{% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      <tr><td colspan="8" style="text-align:center;padding:32px;color:#6B7280">No leave requests found.</td></tr>
+    {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Action Modal -->
+<div class="modal-backdrop-custom" id="actionModal">
+  <div class="modal-box" style="max-width:440px">
+    <div class="modal-title-ems">
+      <span id="modalTitle">Approve Leave</span>
+      <button class="modal-close" onclick="document.getElementById('actionModal').classList.remove('show')"><i class="fa fa-times"></i></button>
+    </div>
+    <p style="font-size:.88rem;color:#6B7280;margin-bottom:16px" id="modalDesc">Add optional remarks for the employee.</p>
+    <form method="POST" id="actionForm">
+      <div class="mb-4">
+        <label class="form-label-sm">Remarks (optional)</label>
+        <textarea name="remarks" class="form-control-sm2" rows="3" placeholder="e.g. Approved. Enjoy your leave!" style="resize:vertical"></textarea>
+      </div>
+      <div class="d-flex gap-3 justify-content-end">
+        <button type="button" class="btn-outline-ems" onclick="document.getElementById('actionModal').classList.remove('show')">Cancel</button>
+        <button type="submit" class="btn-primary-ems" id="actionBtn">Confirm</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openAction(id, action) {
+  const form = document.getElementById('actionForm');
+  const title = document.getElementById('modalTitle');
+  const desc = document.getElementById('modalDesc');
+  const btn = document.getElementById('actionBtn');
+
+  if (action === 'approve') {
+    form.action = '/admin/leave/' + id + '/approve';
+    title.textContent = 'Approve Leave Request';
+    desc.textContent = 'The employee will be notified. Add optional remarks.';
+    btn.textContent = '✓ Approve';
+    btn.style.background = '#22C55E';
+  } else {
+    form.action = '/admin/leave/' + id + '/reject';
+    title.textContent = 'Reject Leave Request';
+    desc.textContent = 'The employee will be notified of the rejection. Please provide a reason.';
+    btn.textContent = '✗ Reject';
+    btn.style.background = '#EF4444';
+  }
+  document.getElementById('actionModal').classList.add('show');
+}
+document.getElementById('actionModal').addEventListener('click', function(e){
+  if(e.target === this) this.classList.remove('show');
+});
+</script>
+{% endblock %}

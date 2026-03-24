@@ -1,0 +1,92 @@
+{% extends "shared/base.html" %}
+{% block title %}My Payroll{% endblock %}
+{% block page_title %}My Payroll{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 style="font-weight:800;margin:0">My Payroll</h4>
+    <p style="color:#6B7280;font-size:.86rem;margin:2px 0 0">View and download your salary slips</p>
+  </div>
+  {% if records %}
+  <div style="font-size:.84rem;color:#6B7280">{{ records|length }} record{{ 's' if records|length != 1 }}</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header-ems">
+    <div class="card-title">Salary History</div>
+  </div>
+  <table class="table-ems">
+    <thead>
+      <tr><th>Month</th><th>Basic Salary</th><th>Allowances</th><th>Deductions</th><th>Net Salary</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+    {% if records %}
+      {% for p in records %}
+      <tr>
+        <td><strong>{{ get_month_name(p.month) }} {{ p.year }}</strong></td>
+        <td>${{ "{:,.2f}".format(p.basic_salary) }}</td>
+        <td style="color:#15803D">+${{ "{:,.2f}".format(p.allowances) }}</td>
+        <td style="color:#B91C1C">−${{ "{:,.2f}".format(p.deductions) }}</td>
+        <td>
+          <strong style="color:#3B37D4;font-size:.95rem">${{ "{:,.2f}".format(p.net_salary) }}</strong>
+        </td>
+        <td><span class="badge-{{ p.status }}">{{ p.status.title() }}</span></td>
+        <td>
+          <a href="{{ url_for('employee.download_slip', pay_id=p.id) }}"
+             class="btn-primary-ems" style="font-size:.78rem;padding:6px 14px">
+            <i class="fa fa-download"></i> Download PDF
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      <tr>
+        <td colspan="7" style="text-align:center;padding:40px;color:#6B7280">
+          <i class="fa fa-file-invoice-dollar" style="font-size:2rem;margin-bottom:10px;display:block;opacity:.3"></i>
+          No payroll records found. Contact HR if you believe this is an error.
+        </td>
+      </tr>
+    {% endif %}
+    </tbody>
+  </table>
+</div>
+
+{% if records %}
+<!-- Salary Breakdown for latest -->
+{% set p = records[0] %}
+<div class="card mt-3">
+  <div class="card-header-ems">
+    <div class="card-title">Latest Slip Breakdown — {{ get_month_name(p.month) }} {{ p.year }}</div>
+    <a href="{{ url_for('employee.download_slip', pay_id=p.id) }}" class="btn-primary-ems" style="font-size:.8rem;padding:7px 14px">
+      <i class="fa fa-download"></i> Download PDF
+    </a>
+  </div>
+  <div class="row g-0">
+    <div class="col-md-6" style="padding:22px;border-right:1px solid #F3F4F8">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:12px;color:#15803D"><i class="fa fa-plus-circle"></i> Earnings</div>
+<div class="d-flex justify-content-between mb-2" style="font-size:.88rem"><span>Basic Salary</span><span>${{ "{:,.2f}".format(p.basic_salary|float) }}</span></div>
+<div class="d-flex justify-content-between mb-2" style="font-size:.88rem"><span>HRA Allowance</span><span>${{ "{:,.2f}".format(p.allowances|float * 0.6) }}</span></div>
+<div class="d-flex justify-content-between mb-2" style="font-size:.88rem"><span>Transport Allowance</span><span>${{ "{:,.2f}".format(p.allowances|float * 0.4) }}</span></div>
+<div class="d-flex justify-content-between" style="border-top:2px solid #DCFCE7;padding-top:10px;font-weight:700;color:#15803D">
+  <span>Total Earnings</span><span>${{ "{:,.2f}".format(p.basic_salary|float + p.allowances|float) }}</span>
+</div>    
+</div>
+    <div class="col-md-6" style="padding:22px">
+      <div style="font-weight:700;font-size:.9rem;margin-bottom:12px;color:#B91C1C"><i class="fa fa-minus-circle"></i> Deductions</div>
+<div class="d-flex justify-content-between mb-2" style="font-size:.88rem"><span>Income Tax (TDS)</span><span>${{ "{:,.2f}".format(p.deductions|float * 0.6) }}</span></div>
+<div class="d-flex justify-content-between mb-2" style="font-size:.88rem"><span>Provident Fund</span><span>${{ "{:,.2f}".format(p.deductions|float * 0.3) }}</span></div>
+<div class="d-flex justify-content-between mb-2" style="font-size:.88rem"><span>Health Insurance</span><span>${{ "{:,.2f}".format(p.deductions|float * 0.1) }}</span></div>
+<div class="d-flex justify-content-between" style="border-top:2px solid #FEE2E2;padding-top:10px;font-weight:700;color:#B91C1C">
+  <span>Total Deductions</span><span>${{ "{:,.2f}".format(p.deductions|float) }}</span>
+</div>
+    </div>
+  </div>
+  <div style="background:#3B37D4;border-radius:0 0 13px 13px;padding:16px 22px;display:flex;justify-content:space-between;align-items:center">
+    <span style="color:#fff;font-weight:700;font-size:1rem">NET SALARY (Take Home)</span>
+    <span style="color:#fff;font-weight:800;font-size:1.4rem">${{ "{:,.2f}".format(p.net_salary) }}</span>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

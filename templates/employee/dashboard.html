@@ -1,0 +1,183 @@
+{% extends "shared/base.html" %}
+{% block title %}My Dashboard{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+  <div>
+    <h2 style="font-size:1.45rem;font-weight:800;margin:0">Welcome back, {{ emp.first_name }}!</h2>
+    <p style="opacity:.8;font-size:.9rem;margin:4px 0 0">Here's your dashboard with all the important information.</p>
+  </div>
+  <div style="text-align:right">
+    <div style="font-size:.78rem;opacity:.7">Employee ID</div>
+    <div style="font-size:1.05rem;font-weight:800">{{ emp.employee_id }}</div>
+    <div style="width:44px;height:44px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-top:8px;margin-left:auto;font-size:.95rem;font-weight:700">
+      {{ emp.first_name[0] }}{{ emp.last_name[0] }}
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#DCFCE7"><i class="fa fa-wallet" style="color:#15803D"></i></div>
+      <div>
+        <div class="stat-label">This Month's Salary</div>
+        <div class="stat-val" style="font-size:1.25rem">
+          {% if latest_pay %}${{ "{:,.2f}".format(latest_pay.net_salary) }}{% else %}—{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#DBEAFE"><i class="fa fa-calendar" style="color:#1D4ED8"></i></div>
+      <div><div class="stat-label">Years with Company</div><div class="stat-val">{{ years }}</div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#EEF2FF"><i class="fa fa-building" style="color:#3B37D4"></i></div>
+      <div><div class="stat-label">Department</div><div class="stat-val" style="font-size:1rem">{{ emp.dept_name or '—' }}</div></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#FEF3C7"><i class="fa fa-umbrella-beach" style="color:#B45309"></i></div>
+      <div><div class="stat-label">Leave Balance</div><div class="stat-val">{{ leave_balance }} days</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Salary History -->
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header-ems">
+        <div class="card-title">Salary History</div>
+        <a href="{{ url_for('employee.payroll') }}" class="btn-primary-ems" style="font-size:.8rem;padding:7px 14px">
+          <i class="fa fa-download"></i> All Slips
+        </a>
+      </div>
+      <table class="table-ems">
+        <thead><tr><th>Month</th><th>Basic</th><th>Allowances</th><th>Deductions</th><th>Net Salary</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for p in pay_history %}
+        <tr>
+          <td><strong>{{ get_month_name(p.month) }} {{ p.year }}</strong></td>
+          <td>${{ "{:,.2f}".format(p.basic_salary|float) }}</td>
+          <td>${{ "{:,.2f}".format(p.allowances|float) }}</td>
+          <td>${{ "{:,.2f}".format(p.deductions|float) }}</td>
+          <td><strong style="color:#3B37D4">${{ "{:,.2f}".format(p.net_salary|float) }}</strong></td>
+          <td><span class="badge-{{ p.status }}">{{ p.status.title() }}</span></td>
+          <td>
+            <a href="{{ url_for('employee.download_slip', pay_id=p.id) }}" style="color:#3B37D4;font-weight:600;font-size:.82rem;text-decoration:none">
+              <i class="fa fa-download"></i> PDF
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:24px;color:#6B7280">No payroll records yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Attendance Summary -->
+    <div class="card mt-3">
+      <div class="card-header-ems">
+        <div class="card-title">This Month — Attendance Summary</div>
+        <a href="{{ url_for('employee.attendance') }}" class="btn-outline-ems" style="font-size:.8rem;padding:5px 12px">Full View →</a>
+      </div>
+      <div class="d-flex gap-3 p-3">
+        <div style="flex:1;background:#DCFCE7;border-radius:10px;padding:16px;text-align:center">
+          <div style="font-size:1.8rem;font-weight:800;color:#15803D">{{ att.present }}</div>
+          <div style="font-size:.78rem;color:#166534;font-weight:600">Present</div>
+        </div>
+        <div style="flex:1;background:#FEE2E2;border-radius:10px;padding:16px;text-align:center">
+          <div style="font-size:1.8rem;font-weight:800;color:#B91C1C">{{ att.absent }}</div>
+          <div style="font-size:.78rem;color:#991B1B;font-weight:600">Absent</div>
+        </div>
+        <div style="flex:1;background:#EEF2FF;border-radius:10px;padding:16px;text-align:center">
+          <div style="font-size:1.8rem;font-weight:800;color:#3B37D4">{{ att.leave }}</div>
+          <div style="font-size:.78rem;color:#1e3a8a;font-weight:600">On Leave</div>
+        </div>
+        <div style="flex:1;background:#F3F4F8;border-radius:10px;padding:16px;text-align:center">
+          <div style="font-size:1.8rem;font-weight:800;color:#374151">{{ att.half_day }}</div>
+          <div style="font-size:.78rem;color:#6B7280;font-weight:600">Half Day</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="col-md-4">
+    <!-- Quick Clock -->
+    <div class="clock-card mb-3">
+      <div id="liveClock" class="clock-time">--:--:--</div>
+      <div id="liveDate" style="color:#6B7280;font-size:.86rem;margin-bottom:16px"></div>
+      {% if today_att and today_att.clock_in %}
+        <div style="background:#DCFCE7;border-radius:8px;padding:8px 12px;font-size:.84rem;color:#15803D;margin-bottom:10px">
+          <i class="fa fa-check-circle"></i>
+          Clocked in at {{ format_time(today_att.clock_in) }}
+          {% if today_att.clock_out %} — Out at {{ format_time(today_att.clock_out) }}{% endif %}
+        </div>
+      {% endif %}
+      <div class="d-flex gap-2">
+        {% if not today_att or not today_att.clock_in %}
+        <form method="POST" action="{{ url_for('employee.clock_in') }}" style="flex:1">
+          <button type="submit" style="width:100%;background:#22C55E;color:#fff;border:none;border-radius:9px;padding:11px;font-weight:700;cursor:pointer;font-size:.9rem">
+            <i class="fa fa-sign-in-alt"></i> Clock In
+          </button>
+        </form>
+        {% else %}
+        <button disabled style="flex:1;background:#E5E7EB;color:#9CA3AF;border:none;border-radius:9px;padding:11px;font-weight:700;font-size:.9rem;cursor:not-allowed">
+          <i class="fa fa-sign-in-alt"></i> Clocked In
+        </button>
+        {% endif %}
+        {% if today_att and today_att.clock_in and not today_att.clock_out %}
+        <form method="POST" action="{{ url_for('employee.clock_out') }}" style="flex:1">
+          <button type="submit" style="width:100%;background:#EF4444;color:#fff;border:none;border-radius:9px;padding:11px;font-weight:700;cursor:pointer;font-size:.9rem">
+            <i class="fa fa-sign-out-alt"></i> Clock Out
+          </button>
+        </form>
+        {% else %}
+        <button disabled style="flex:1;background:#E5E7EB;color:#9CA3AF;border:none;border-radius:9px;padding:11px;font-weight:700;font-size:.9rem;cursor:not-allowed">
+          <i class="fa fa-sign-out-alt"></i> Clock Out
+        </button>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="card p-3">
+      <div class="card-title mb-3" style="padding:2px">Quick Actions</div>
+      <a href="{{ url_for('employee.leave') }}" class="quick-action mb-2">
+        <div class="qa-icon" style="background:#EEF2FF"><i class="fa fa-calendar-plus" style="color:#3B37D4"></i></div>
+        <div><div class="qa-title">Request Leave</div><div class="qa-sub">{{ leave_balance }} days remaining</div></div>
+      </a>
+      <a href="{{ url_for('employee.attendance') }}" class="quick-action mb-2">
+        <div class="qa-icon" style="background:#DCFCE7"><i class="fa fa-clock" style="color:#15803D"></i></div>
+        <div><div class="qa-title">View Attendance</div><div class="qa-sub">Monthly calendar</div></div>
+      </a>
+      <a href="{{ url_for('employee.payroll') }}" class="quick-action">
+        <div class="qa-icon" style="background:#FEF3C7"><i class="fa fa-file-pdf" style="color:#B45309"></i></div>
+        <div><div class="qa-title">Download Salary Slips</div><div class="qa-sub">All months PDF</div></div>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateClock() {
+  const now = new Date();
+  document.getElementById('liveClock').textContent = now.toLocaleTimeString();
+  document.getElementById('liveDate').textContent = now.toLocaleDateString('en-US', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+updateClock(); setInterval(updateClock, 1000);
+</script>
+{% endblock %}

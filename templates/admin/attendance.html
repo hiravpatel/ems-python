@@ -1,0 +1,92 @@
+{% extends "shared/base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Attendance Tracking{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 style="font-weight:800;margin:0">Attendance Tracking</h4>
+    <p style="color:#6B7280;font-size:.86rem;margin:2px 0 0">Daily attendance records for all employees</p>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#DCFCE7"><i class="fa fa-check-circle" style="color:#15803D"></i></div>
+      <div><div class="stat-label">Present Today</div><div class="stat-val">{{ present }}</div></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#FEE2E2"><i class="fa fa-times-circle" style="color:#B91C1C"></i></div>
+      <div><div class="stat-label">Absent Today</div><div class="stat-val">{{ absent }}</div></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="stat-icon" style="background:#EEF2FF"><i class="fa fa-calendar" style="color:#3B37D4"></i></div>
+      <div><div class="stat-label">On Leave</div><div class="stat-val">{{ on_leave }}</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar">
+  <form method="GET">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label-sm">Date</label>
+        <input type="date" name="date" class="form-control-sm2" value="{{ date_filter }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label-sm">Department</label>
+        <select name="dept" class="form-control-sm2">
+          <option value="">All Departments</option>
+          {% for d in depts %}
+          <option value="{{ d.name }}" {{ 'selected' if dept_filter == d.name }}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn-primary-ems" style="flex:1;justify-content:center"><i class="fa fa-filter"></i> Apply</button>
+        <a href="{{ url_for('admin.attendance') }}" class="btn-outline-ems">Today</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Attendance Table -->
+<div class="card">
+  <div class="card-header-ems">
+    <div class="card-title">Attendance — {{ date_filter }}</div>
+    <span style="font-size:.82rem;color:#6B7280">{{ records|length }} employees</span>
+  </div>
+  <table class="table-ems">
+    <thead>
+      <tr><th>Employee</th><th>Department</th><th>Clock In</th><th>Clock Out</th><th>Hours Worked</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+    {% for r in records %}
+    <tr>
+      <td>
+        <div class="d-flex align-items-center gap-2">
+          <div class="emp-avatar">{{ r.first_name[0] }}{{ r.last_name[0] }}</div>
+          <div>
+            <div class="emp-name">{{ r.first_name }} {{ r.last_name }}</div>
+            <div class="emp-email">{{ r.employee_id }}</div>
+          </div>
+        </div>
+      </td>
+      <td>{{ r.dept_name or '—' }}</td>
+      <td>{{ format_time(r.clock_in) }}</td>
+      <td>{{ format_time(r.clock_out) }}</td>
+      <td>{{ "%.1f h"|format(r.hours_worked) if r.hours_worked else '—' }}</td>
+      <td><span class="badge-{{ r.status }}">{{ r.status.replace('_',' ').title() }}</span></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

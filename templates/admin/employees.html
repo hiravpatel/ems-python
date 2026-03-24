@@ -1,0 +1,108 @@
+{% extends "shared/base.html" %}
+{% block title %}Employees{% endblock %}
+{% block page_title %}Employee Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 style="font-weight:800;color:#111827;margin:0">Employee Management</h4>
+    <p style="color:#6B7280;font-size:.86rem;margin:2px 0 0">Manage all employees in your organisation</p>
+  </div>
+  <a href="{{ url_for('admin.add_employee') }}" class="btn-primary-ems"><i class="fa fa-user-plus"></i> Add Employee</a>
+</div>
+
+<!-- Filters -->
+<div class="filter-bar">
+  <form method="GET" action="{{ url_for('admin.employees') }}">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label-sm">Search</label>
+        <input type="text" name="search" class="form-control-sm2" placeholder="Name, email or employee ID…" value="{{ search }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label-sm">Department</label>
+        <select name="dept" class="form-control-sm2">
+          <option value="">All Departments</option>
+          {% for d in depts %}
+          <option value="{{ d.name }}" {{ 'selected' if dept_filter == d.name }}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label-sm">Status</label>
+        <select name="status" class="form-control-sm2">
+          <option value="">All Status</option>
+          <option value="active" {{ 'selected' if status_filter == 'active' }}>Active</option>
+          <option value="inactive" {{ 'selected' if status_filter == 'inactive' }}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn-primary-ems" style="flex:1;justify-content:center"><i class="fa fa-filter"></i> Apply</button>
+        <a href="{{ url_for('admin.employees') }}" class="btn-outline-ems">Clear</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Table -->
+<div class="card">
+  <table class="table-ems">
+    <thead>
+      <tr>
+        <th>Employee</th><th>Department</th><th>Position</th>
+        <th>Join Date</th><th>Status</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% if emps %}
+      {% for emp in emps %}
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="emp-avatar">{{ emp.first_name[0] }}{{ emp.last_name[0] }}</div>
+            <div>
+              <div class="emp-name">{{ emp.first_name }} {{ emp.last_name }}</div>
+              <div class="emp-email">{{ emp.email }}</div>
+            </div>
+          </div>
+        </td>
+        <td>{{ emp.dept_name or '—' }}</td>
+        <td>{{ emp.position }}</td>
+        <td>{{ format_date(emp.join_date) }}</td>
+        <td><span class="badge-{{ emp.status }}">{{ emp.status.title() }}</span></td>
+        <td>
+          <a href="{{ url_for('admin.view_employee', emp_id=emp.id) }}" class="btn-icon v" title="View"><i class="fa fa-eye"></i></a>
+          <a href="{{ url_for('admin.edit_employee', emp_id=emp.id) }}" class="btn-icon e" title="Edit"><i class="fa fa-pen"></i></a>
+          <form method="POST" action="{{ url_for('admin.delete_employee', emp_id=emp.id) }}" style="display:inline" onsubmit="return confirm('Deactivate {{ emp.first_name }} {{ emp.last_name }}?')">
+            <button type="submit" class="btn-icon d" title="Deactivate"><i class="fa fa-ban"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      <tr><td colspan="6" style="text-align:center;padding:32px;color:#6B7280">No employees found.</td></tr>
+    {% endif %}
+    </tbody>
+  </table>
+  <div class="pagination-bar">
+    <span>Showing <strong>{{ (page-1)*per_page + 1 }}</strong> – <strong>{{ [page*per_page, total]|sort|first }}</strong> of <strong>{{ total }}</strong> results</span>
+    <div class="d-flex gap-2">
+      {% if page > 1 %}
+      <a href="?page={{ page-1 }}&search={{ search }}&dept={{ dept_filter }}&status={{ status_filter }}" class="page-btn">← Previous</a>
+      {% endif %}
+      {% for p in range(1, total_pages+1) %}
+        {% if p == page %}
+        <span class="page-btn active">{{ p }}</span>
+        {% elif p <= 2 or p >= total_pages-1 or (p >= page-1 and p <= page+1) %}
+        <a href="?page={{ p }}&search={{ search }}&dept={{ dept_filter }}&status={{ status_filter }}" class="page-btn">{{ p }}</a>
+        {% elif p == 3 or p == total_pages-2 %}
+        <span class="page-btn" style="cursor:default">…</span>
+        {% endif %}
+      {% endfor %}
+      {% if page < total_pages %}
+      <a href="?page={{ page+1 }}&search={{ search }}&dept={{ dept_filter }}&status={{ status_filter }}" class="page-btn">Next →</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

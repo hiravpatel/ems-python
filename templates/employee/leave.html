@@ -1,0 +1,98 @@
+{% extends "shared/base.html" %}
+{% block title %}My Leave{% endblock %}
+{% block page_title %}Leave Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 style="font-weight:800;margin:0">Leave Management</h4>
+    <p style="color:#6B7280;font-size:.86rem;margin:2px 0 0">Submit and track your leave requests</p>
+  </div>
+  <div style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:10px 18px;text-align:center">
+    <div style="font-size:1.4rem;font-weight:800;color:#3B37D4">{{ leave_balance }}</div>
+    <div style="font-size:.74rem;color:#3B37D4;font-weight:600">Days Remaining</div>
+  </div>
+</div>
+
+<!-- Request Form -->
+<div class="card mb-4">
+  <div class="card-header-ems">
+    <div class="card-title"><i class="fa fa-calendar-plus" style="color:#3B37D4;margin-right:6px"></i> Submit Leave Request</div>
+  </div>
+  <div style="padding:20px">
+    <form method="POST" action="{{ url_for('employee.request_leave') }}">
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label-sm">Leave Type *</label>
+          <select name="leave_type" class="form-control-sm2" required>
+            <option value="">Select type…</option>
+            <option value="annual">Annual Leave</option>
+            <option value="sick">Sick Leave</option>
+            <option value="casual">Casual Leave</option>
+            <option value="maternity">Maternity / Paternity</option>
+            <option value="unpaid">Unpaid Leave</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label-sm">Start Date *</label>
+          <input type="date" name="start_date" class="form-control-sm2" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label-sm">End Date *</label>
+          <input type="date" name="end_date" class="form-control-sm2" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label-sm">Reason *</label>
+          <input type="text" name="reason" class="form-control-sm2" placeholder="Brief reason…" required>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button type="submit" class="btn-primary-ems" style="width:100%;justify-content:center">
+            <i class="fa fa-paper-plane"></i> Submit
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Leave History Table -->
+<div class="card">
+  <div class="card-header-ems">
+    <div class="card-title">My Leave Requests</div>
+    <span style="font-size:.82rem;color:#6B7280">{{ records|length }} total</span>
+  </div>
+  <table class="table-ems">
+    <thead>
+      <tr><th>Leave Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th>Admin Remarks</th></tr>
+    </thead>
+    <tbody>
+    {% if records %}
+      {% for r in records %}
+      <tr>
+        <td>
+          <span style="font-weight:600">{{ r.leave_type.replace('_',' ').title() }}</span>
+        </td>
+        <td>{{ format_date(r.start_date) }}</td>
+        <td>{{ format_date(r.end_date) }}</td>
+        <td><strong>{{ r.days }}</strong></td>
+        <td style="max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{ r.reason }}">
+          {{ r.reason }}
+        </td>
+        <td><span class="badge-{{ r.status }}">{{ r.status.title() }}</span></td>
+        <td style="font-size:.82rem;color:#6B7280">
+          {{ r.admin_remarks or '—' }}
+        </td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      <tr>
+        <td colspan="7" style="text-align:center;padding:40px;color:#6B7280">
+          <i class="fa fa-calendar-xmark" style="font-size:2rem;display:block;margin-bottom:10px;opacity:.3"></i>
+          No leave requests yet. Submit your first request above.
+        </td>
+      </tr>
+    {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

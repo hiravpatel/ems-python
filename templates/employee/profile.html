@@ -1,0 +1,49 @@
+{% extends "shared/base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block content %}
+<!-- Profile Header -->
+<div style="background:linear-gradient(135deg,#3B37D4 0%,#7B61FF 100%);border-radius:13px;padding:26px 30px;color:#fff;display:flex;align-items:center;gap:20px;margin-bottom:20px">
+  <div style="width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;flex-shrink:0">
+    {{ emp.first_name[0] }}{{ emp.last_name[0] }}
+  </div>
+  <div style="flex:1">
+    <div style="font-size:1.4rem;font-weight:800">{{ emp.first_name }} {{ emp.last_name }}</div>
+    <div style="opacity:.8;font-size:.9rem">{{ emp.position }} &bull; {{ emp.dept_name or 'No Department' }}</div>
+    <div style="opacity:.6;font-size:.82rem;margin-top:3px">{{ emp.email }}</div>
+  </div>
+  <div style="text-align:right">
+    <span class="badge-{{ emp.status }}" style="display:inline-block;margin-bottom:6px">{{ emp.status.title() }}</span>
+    <div style="font-size:.8rem;opacity:.7">{{ emp.employee_id }}</div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header-ems">
+        <div class="card-title"><i class="fa fa-user" style="color:#3B37D4;margin-right:6px"></i> Personal Details</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Full Name</div><div class="detail-val">{{ emp.first_name }} {{ emp.last_name }}</div>
+        <div class="detail-label">Email Address</div><div class="detail-val">{{ emp.email }}</div>
+        <div class="detail-label">Phone Number</div><div class="detail-val">{{ emp.phone or '—' }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header-ems">
+        <div class="card-title"><i class="fa fa-briefcase" style="color:#3B37D4;margin-right:6px"></i> Employment Details</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Employee ID</div><div class="detail-val">{{ emp.employee_id }}</div>
+        <div class="detail-label">Department</div><div class="detail-val">{{ emp.dept_name or '—' }}</div>
+        <div class="detail-label">Position</div><div class="detail-val">{{ emp.position }}</div>
+        <div class="detail-label">Join Date</div><div class="detail-val">{{ format_date(emp.join_date) }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

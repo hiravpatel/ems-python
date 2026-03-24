@@ -1,0 +1,185 @@
+{% extends "shared/base.html" %}
+{% block title %}My Attendance{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h4 style="font-weight:800;margin:0">My Attendance</h4>
+    <p style="color:#6B7280;font-size:.86rem;margin:2px 0 0">Track your daily attendance and work hours</p>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Clock Widget -->
+  <div class="col-md-4">
+    <div class="clock-card">
+      <div id="liveClock" class="clock-time">--:--:--</div>
+      <div id="liveDate" style="color:#6B7280;font-size:.86rem;margin-bottom:18px"></div>
+      {% if today_att and today_att.clock_in %}
+      <div style="background:#DCFCE7;border-radius:8px;padding:9px 13px;font-size:.84rem;color:#15803D;margin-bottom:12px">
+        <i class="fa fa-check-circle"></i> Clocked in at <strong>{{ format_time(today_att.clock_in) }}</strong>
+        {% if today_att.clock_out %}
+        — Out: <strong>{{ format_time(today_att.clock_out) }}</strong>
+        — <strong>{{ "%.1f h"|format(today_att.hours_worked) }}</strong> worked
+        {% endif %}
+      </div>
+      {% endif %}
+      <div class="d-flex gap-2">
+        {% if not today_att or not today_att.clock_in %}
+        <form method="POST" action="{{ url_for('employee.clock_in') }}" style="flex:1">
+          <button type="submit" style="width:100%;background:#22C55E;color:#fff;border:none;border-radius:9px;padding:12px;font-weight:700;cursor:pointer">
+            <i class="fa fa-sign-in-alt"></i> Clock In
+          </button>
+        </form>
+        {% else %}
+        <button disabled style="flex:1;background:#E5E7EB;color:#9CA3AF;border:none;border-radius:9px;padding:12px;font-weight:700;cursor:not-allowed">
+          <i class="fa fa-check"></i> Clocked In
+        </button>
+        {% endif %}
+        {% if today_att and today_att.clock_in and not today_att.clock_out %}
+        <form method="POST" action="{{ url_for('employee.clock_out') }}" style="flex:1">
+          <button type="submit" style="width:100%;background:#EF4444;color:#fff;border:none;border-radius:9px;padding:12px;font-weight:700;cursor:pointer">
+            <i class="fa fa-sign-out-alt"></i> Clock Out
+          </button>
+        </form>
+        {% else %}
+        <button disabled style="flex:1;background:#E5E7EB;color:#9CA3AF;border:none;border-radius:9px;padding:12px;font-weight:700;cursor:not-allowed">
+          <i class="fa fa-sign-out-alt"></i> Clock Out
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Summary -->
+  <div class="col-md-8">
+    <!-- Month Selector -->
+    <div class="filter-bar mb-3">
+      <form method="GET" class="d-flex gap-3 align-items-end">
+        <div>
+          <label class="form-label-sm">Month</label>
+          <select name="month" class="form-control-sm2">
+            {% for m in range(1,13) %}
+            <option value="{{ m }}" {{ 'selected' if m == month }}>{{ get_month_name(m) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="form-label-sm">Year</label>
+          <select name="year" class="form-control-sm2">
+            {% for y in range(2023, 2027) %}
+            <option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn-primary-ems"><i class="fa fa-search"></i> View</button>
+      </form>
+    </div>
+
+    <!-- Summary Badges -->
+    <div class="d-flex gap-3 mb-3">
+      <div style="flex:1;background:#DCFCE7;border-radius:10px;padding:14px;text-align:center">
+        <div style="font-size:1.7rem;font-weight:800;color:#15803D">{{ att.present }}</div>
+        <div style="font-size:.76rem;color:#166534;font-weight:700">PRESENT</div>
+      </div>
+      <div style="flex:1;background:#FEE2E2;border-radius:10px;padding:14px;text-align:center">
+        <div style="font-size:1.7rem;font-weight:800;color:#B91C1C">{{ att.absent }}</div>
+        <div style="font-size:.76rem;color:#991B1B;font-weight:700">ABSENT</div>
+      </div>
+      <div style="flex:1;background:#EEF2FF;border-radius:10px;padding:14px;text-align:center">
+        <div style="font-size:1.7rem;font-weight:800;color:#3B37D4">{{ att.leave }}</div>
+        <div style="font-size:.76rem;color:#1e3a8a;font-weight:700">LEAVE</div>
+      </div>
+      <div style="flex:1;background:#F3F4F8;border-radius:10px;padding:14px;text-align:center">
+        <div style="font-size:1.7rem;font-weight:800;color:#374151">{{ att.half_day }}</div>
+        <div style="font-size:.76rem;color:#6B7280;font-weight:700">HALF DAY</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Calendar + Records Row -->
+<div class="row g-3">
+  <div class="col-md-5">
+    <div class="card p-3">
+      <div class="card-title mb-3">{{ get_month_name(month) }} {{ year }} — Calendar</div>
+      <div class="att-cal">
+        {% for day_name in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}
+        <div class="att-day h">{{ day_name }}</div>
+        {% endfor %}
+        {% for week in cal %}
+          {% for day in week %}
+            {% if day == 0 %}
+            <div class="att-day empty"></div>
+            {% else %}
+              {% set date_str = "%d-%02d-%02d"|format(year, month, day) %}
+              {% set status = att_map.get(date_str, '') %}
+              {% set wd = namespace(val=0) %}
+              {% for w in cal %}{% for d in w %}{% if d == day %}{% set wd.val = loop.index0 %}{% endif %}{% endfor %}{% endfor %}
+              {% if loop.index0 % 7 >= 5 %}
+              <div class="att-day weekend">{{ day }}</div>
+              {% elif status == 'present' %}
+              <div class="att-day present" title="Present">{{ day }}</div>
+              {% elif status == 'absent' %}
+              <div class="att-day absent" title="Absent">{{ day }}</div>
+              {% elif status == 'leave' %}
+              <div class="att-day leave" title="On Leave">{{ day }}</div>
+              {% elif status == 'half_day' %}
+              <div class="att-day" style="background:#FEF3C7;color:#B45309" title="Half Day">{{ day }}</div>
+              {% else %}
+              <div class="att-day" style="background:#F9FAFB;color:#D1D5DB">{{ day }}</div>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
+      <div class="d-flex gap-3 mt-3" style="flex-wrap:wrap">
+        <span style="font-size:.74rem"><span style="background:#DCFCE7;color:#15803D;padding:2px 7px;border-radius:4px">■</span> Present</span>
+        <span style="font-size:.74rem"><span style="background:#FEE2E2;color:#B91C1C;padding:2px 7px;border-radius:4px">■</span> Absent</span>
+        <span style="font-size:.74rem"><span style="background:#EEF2FF;color:#3B37D4;padding:2px 7px;border-radius:4px">■</span> Leave</span>
+        <span style="font-size:.74rex"><span style="background:#F3F4F6;color:#9CA3AF;padding:2px 7px;border-radius:4px">■</span> Weekend</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Records Table -->
+  <div class="col-md-7">
+    <div class="card">
+      <div class="card-header-ems">
+        <div class="card-title">{{ get_month_name(month) }} {{ year }} — Records</div>
+        <span style="font-size:.82rem;color:#6B7280">{{ records|length }} entries</span>
+      </div>
+      <table class="table-ems">
+        <thead><tr><th>Date</th><th>Clock In</th><th>Clock Out</th><th>Hours</th><th>Status</th></tr></thead>
+        <tbody>
+        {% if records %}
+          {% for r in records %}
+          <tr>
+            <td>{{ format_date(r.date) }}</td>
+            <td>{{ format_time(r.clock_in) }}</td>
+            <td>{{ format_time(r.clock_out) }}</td>
+            <td>{{ "%.1f h"|format(r.hours_worked) if r.hours_worked else '—' }}</td>
+            <td><span class="badge-{{ r.status }}">{{ r.status.replace('_',' ').title() }}</span></td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="5" style="text-align:center;padding:24px;color:#6B7280">No attendance records for this month.</td></tr>
+        {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateClock() {
+  const now = new Date();
+  document.getElementById('liveClock').textContent = now.toLocaleTimeString();
+  document.getElementById('liveDate').textContent = now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+updateClock(); setInterval(updateClock, 1000);
+</script>
+{% endblock %}

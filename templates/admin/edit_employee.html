@@ -1,0 +1,78 @@
+{% extends "shared/base.html" %}
+{% block title %}Edit {{ emp.first_name }}{% endblock %}
+{% block page_title %}Edit Employee{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{{ url_for('admin.view_employee', emp_id=emp.id) }}" class="btn-outline-ems"><i class="fa fa-arrow-left"></i> Back</a>
+  <div>
+    <h4 style="font-weight:800;margin:0">Edit Employee — {{ emp.first_name }} {{ emp.last_name }}</h4>
+    <p style="color:#6B7280;font-size:.86rem;margin:0">{{ emp.employee_id }}</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:720px">
+  <form method="POST" action="{{ url_for('admin.edit_employee', emp_id=emp.id) }}">
+    <div style="padding:22px">
+      <div style="font-weight:700;font-size:.95rem;margin-bottom:14px;color:#111827;border-bottom:1px solid #F3F4F8;padding-bottom:8px">Basic Information</div>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label-sm">First Name *</label>
+          <input type="text" name="first_name" class="form-control-sm2" value="{{ emp.first_name }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label-sm">Last Name *</label>
+          <input type="text" name="last_name" class="form-control-sm2" value="{{ emp.last_name }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label-sm">Email (read-only)</label>
+          <input type="email" class="form-control-sm2" value="{{ emp.email }}" disabled style="background:#F9FAFB;color:#6B7280">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label-sm">Phone</label>
+          <input type="text" name="phone" class="form-control-sm2" value="{{ emp.phone or '' }}">
+        </div>
+      </div>
+
+      <div style="font-weight:700;font-size:.95rem;margin-bottom:14px;color:#111827;border-bottom:1px solid #F3F4F8;padding-bottom:8px">Employment Details</div>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label-sm">Department *</label>
+          <select name="department_id" class="form-control-sm2" required>
+            {% for d in depts %}
+            <option value="{{ d.id }}" {{ 'selected' if d.id == emp.department_id }}>{{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label-sm">Position *</label>
+          <input type="text" name="position" class="form-control-sm2" value="{{ emp.position }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label-sm">Monthly Salary ($) *</label>
+          <input type="number" name="salary" class="form-control-sm2" value="{{ emp.salary }}" min="0" step="0.01" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label-sm">Join Date *</label>
+          <input type="date" name="join_date" class="form-control-sm2" value="{{ emp.join_date }}" required>
+        </div>
+      </div>
+
+      <div style="font-weight:700;font-size:.95rem;margin-bottom:12px;color:#111827;border-bottom:1px solid #F3F4F8;padding-bottom:8px">Status</div>
+      <div class="d-flex gap-4 mb-4">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:.88rem">
+          <input type="radio" name="status" value="active" {{ 'checked' if emp.status == 'active' }}> Active
+        </label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:.88rem">
+          <input type="radio" name="status" value="inactive" {{ 'checked' if emp.status == 'inactive' }}> Inactive
+        </label>
+      </div>
+
+      <div class="d-flex gap-3 justify-content-end">
+        <a href="{{ url_for('admin.view_employee', emp_id=emp.id) }}" class="btn-outline-ems">Cancel</a>
+        <button type="submit" class="btn-primary-ems"><i class="fa fa-save"></i> Save Changes</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMS — Sign In</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#F0F0F8;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.login-wrap{width:420px;padding:20px}
+.login-card{background:#fff;border-radius:18px;padding:44px 38px;box-shadow:0 10px 40px rgba(59,55,212,.12)}
+.logo{font-size:2.2rem;font-weight:800;color:#3B37D4;letter-spacing:-1px;text-align:center}
+.login-title{font-size:1.45rem;font-weight:700;color:#111827;text-align:center;margin-top:6px}
+.login-sub{color:#6B7280;font-size:.88rem;text-align:center;margin-bottom:22px}
+.demo-box{background:#EEF2FF;border-radius:9px;padding:11px 15px;font-size:.83rem;color:#3B37D4;margin-bottom:22px;border:1px solid #C7D2FE}
+.demo-box strong{font-weight:700}
+.form-label{font-weight:600;font-size:.86rem;color:#374151;margin-bottom:5px;display:block}
+.form-input{border:1.5px solid #E5E7EB;border-radius:9px;padding:11px 13px;font-size:.9rem;width:100%;transition:border-color .2s;outline:none}
+.form-input:focus{border-color:#3B37D4;box-shadow:0 0 0 3px rgba(59,55,212,.1)}
+.btn-signin{background:#3B37D4;color:#fff;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:1rem;width:100%;cursor:pointer;transition:background .2s,transform .1s;margin-top:4px}
+.btn-signin:hover{background:#2C2891;transform:translateY(-1px)}
+.btn-signin:active{transform:translateY(0)}
+.check-label{font-size:.86rem;color:#374151}
+.forgot{color:#3B37D4;text-decoration:none;font-size:.84rem}
+.forgot:hover{text-decoration:underline}
+.alert-danger{background:#FEE2E2;color:#991B1B;border:1px solid #FECACA;border-radius:9px;padding:10px 14px;font-size:.86rem;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.alert-info{background:#EEF2FF;color:#1e3a8a;border:1px solid #C7D2FE;border-radius:9px;padding:10px 14px;font-size:.86rem;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.alert-warning{background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;border-radius:9px;padding:10px 14px;font-size:.86rem;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="logo">EMS</div>
+    <div class="login-title">Employee Management System</div>
+    <div class="login-sub">Sign in to your account</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+      <div class="alert-{{ cat }}">
+        <i class="fa fa-exclamation-circle"></i> {{ msg }}
+      </div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="demo-box">
+      <i class="fa fa-circle-info"></i>
+      Demo — Admin: <strong>admin@ems.com / password</strong><br>
+      Employee: <strong>john.doe@example.com / password</strong>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      <div class="mb-3">
+        <label class="form-label">Email Address</label>
+        <input type="email" name="email" class="form-input" value="{{ email }}" placeholder="you@company.com" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-input" placeholder="••••••••" required>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="rem">
+          <label class="check-label form-check-label" for="rem">Remember me</label>
+        </div>
+        <a href="#" class="forgot">Forgot password?</a>
+      </div>
+      <button type="submit" class="btn-signin">Sign In</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>
