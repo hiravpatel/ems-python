@@ -14,8 +14,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#F0F0F8;min-height:1
 .logo{font-size:2.2rem;font-weight:800;color:#3B37D4;letter-spacing:-1px;text-align:center}
 .login-title{font-size:1.45rem;font-weight:700;color:#111827;text-align:center;margin-top:6px}
 .login-sub{color:#6B7280;font-size:.88rem;text-align:center;margin-bottom:22px}
-.demo-box{background:#EEF2FF;border-radius:9px;padding:11px 15px;font-size:.83rem;color:#3B37D4;margin-bottom:22px;border:1px solid #C7D2FE}
-.demo-box strong{font-weight:700}
 .form-label{font-weight:600;font-size:.86rem;color:#374151;margin-bottom:5px;display:block}
 .form-input{border:1.5px solid #E5E7EB;border-radius:9px;padding:11px 13px;font-size:.9rem;width:100%;transition:border-color .2s;outline:none}
 .form-input:focus{border-color:#3B37D4;box-shadow:0 0 0 3px rgba(59,55,212,.1)}
@@ -44,12 +42,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#F0F0F8;min-height:1
       </div>
       {% endfor %}
     {% endwith %}
-
-    <div class="demo-box">
-      <i class="fa fa-circle-info"></i>
-      Demo — Admin: <strong>admin@ems.com / password</strong><br>
-      Employee: <strong>john.doe@example.com / password</strong>
-    </div>
 
     <form method="POST" action="{{ url_for('auth.login') }}">
       <div class="mb-3">
